@@ -1,6 +1,6 @@
 // Modules
 const mongoose = require("mongoose");
-const Joi = require("@hapi/joi");
+const Joi = require("joi");
 Joi.objectId = require('joi-objectid')(Joi)
 const PasswordComplexity = require("joi-password-complexity");
 const jwt = require("jsonwebtoken");
