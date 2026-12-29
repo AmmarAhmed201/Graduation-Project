@@ -1,40 +1,29 @@
-const {Stations} = require('../models/stations-model');
-const {Lines} = require('../models/lines-model');
+const Joi = require('joi');
+const { Stations } = require('../models/stations-model');
+const { Lines } = require('../models/lines-model');
 
-let name="";
-let lineView= [];
- let locStation = async(req, res) => {
-  console.log("Entered backend")
-  console.log(name);
+// location must be plain coordinates: [lng, lat]
+const locationSchema = Joi.object({
+  location: Joi.array().items(Joi.number().min(-180).max(180)).length(2).required(),
+});
 
-  let station= new Stations({
-  coordinates:req.body.location
-    });
-  
-  console.log(station);
+const locStation = async (req, res) => {
+  // GET requests send the location in the query string as "lng,lat"
+  const input = req.method === 'GET'
+    ? { location: String(req.query.location || '').split(',').filter(Boolean).map(Number) }
+    : req.body;
 
-  const stations= await Stations.findOne({location:req.body.location});
-  if(!stations) return res.status(404).send('the customer with the given name was not found');
-  name=stations.name;
-  console.log(name);
+  const { error, value } = locationSchema.validate(input);
+  if (error) return res.status(400).send(error.details[0].message);
 
+  const station = await Stations.findOne({ location: value.location });
+  if (!station) return res.status(404).send('No station was found at this location.');
 
+  // Per-request results (no shared variables between users)
+  const avaLines = await Lines.find({ stations: station.name });
+  if (!avaLines.length) return res.status(404).send('No lines at this location.');
 
+  res.send(avaLines.map((line) => [line.id, line.cost]));
+};
 
-
-
-  const avaLines= await Lines.find({stations:name});
-   if(!avaLines) return res.status(404).send('no lines at this location');
-  
-  const len=avaLines.length;
-  for (i=0;i<len;i++){
-     lineView[i] = [avaLines[i].id,avaLines[i].cost];
-  }  
-  res.send(lineView);
-    };
-
-
-    module.exports.locStation=locStation  ;
-    // module.exports.avlines= avLines ;
-
-   
+module.exports.locStation = locStation;
