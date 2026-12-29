@@ -16,7 +16,7 @@ const locStation = async (req, res) => {
   const { error, value } = locationSchema.validate(input);
   if (error) return res.status(400).send(error.details[0].message);
 
-  const station = await Stations.findOne({ location: value.location });
+  const station = await Stations.findOne({ type: 'Point', coordinates: value.location });
   if (!station) return res.status(404).send('No station was found at this location.');
 
   // Per-request results (no shared variables between users)
